@@ -16,4 +16,7 @@ interface HealthSessionDao {
 
     @Query("UPDATE health_sessions SET syncedAt = :now WHERE id = :id")
     suspend fun markSynced(id: String, now: Long)
+
+    @Query("SELECT * FROM health_sessions ORDER BY startTs DESC LIMIT 100")
+    suspend fun getRecent(): List<HealthSessionEntity>
 }
