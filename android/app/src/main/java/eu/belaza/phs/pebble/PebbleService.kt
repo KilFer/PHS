@@ -13,6 +13,7 @@ import eu.belaza.phs.data.local.dao.RawMinuteDao
 import eu.belaza.phs.data.local.entity.RawMinuteEntity
 import eu.belaza.phs.pebble.dto.PhsEventType
 import eu.belaza.phs.processing.ProcessingEngine
+import eu.belaza.phs.sync.SyncWorker
 import kotlinx.coroutines.*
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -108,6 +109,7 @@ class PebbleService : Service() {
     ) {
         for (s in sessions) healthSessionDao.upsert(s)
         for (d in summaries) dailySummaryDao.upsert(d)
+        SyncWorker.enqueue(applicationContext)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int) = START_STICKY
