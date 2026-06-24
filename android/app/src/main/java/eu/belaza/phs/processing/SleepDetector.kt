@@ -112,7 +112,7 @@ object SleepDetector {
         var lastNapStart = -1L; var lastNapEnd = -1L
         for (i in sessions.indices) {
             val s = sessions[i]
-            if (s.type == "sleep" && !s.ongoing) {
+            if (s.type == "sleep") {
                 val startMod = minuteOfDay(s.startTs)
                 val endMod   = minuteOfDay(s.startTs + s.durationMin * 60L)
                 if (s.durationMin <= MAX_NAP_MIN
@@ -154,7 +154,7 @@ object SleepDetector {
             val ss = sleepStart ?: return
             val len = ((sessionEnd - ss) / 60).toInt()
             if (!ongoing && len < MIN_SLEEP_CYCLE) return
-            if (isNotWornDuringSleep(notWornRuns, ss, len)) return
+            if (!ongoing && isNotWornDuringSleep(notWornRuns, ss, len)) return
             val (hrAvg, hrMin, hrMax) = aggregateHr(minutes, ss, len)
             results.add(DetectedSession("sleep", ss, len, ongoing, hrAvg = hrAvg, hrMin = hrMin, hrMax = hrMax))
             for ((ds, dl) in pendingDeep) {
