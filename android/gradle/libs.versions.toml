@@ -13,6 +13,8 @@ hiltExt         = "1.2.0"
 workManager     = "2.10.0"
 securityCrypto  = "1.1.0-alpha06"
 coroutinesTest  = "1.8.1"
+coroutinesAndroid = "1.8.1"
+coreKtx         = "1.15.0"
 mockk           = "1.13.10"
 
 [plugins]
@@ -45,6 +47,8 @@ hilt-work                    = { group = "androidx.hilt",             name = "hi
 hilt-work-compiler           = { group = "androidx.hilt",             name = "hilt-compiler",            version.ref = "hiltExt" }
 work-runtime-ktx             = { group = "androidx.work",             name = "work-runtime-ktx",         version.ref = "workManager" }
 security-crypto              = { group = "androidx.security",         name = "security-crypto",          version.ref = "securityCrypto" }
+core-ktx                     = { group = "androidx.core",             name = "core-ktx",                 version.ref = "coreKtx" }
+coroutines-android           = { group = "org.jetbrains.kotlinx",     name = "kotlinx-coroutines-android", version.ref = "coroutinesAndroid" }
 junit                        = { group = "junit",                     name = "junit",                    version = "4.13.2" }
 coroutines-test              = { group = "org.jetbrains.kotlinx",     name = "kotlinx-coroutines-test",  version.ref = "coroutinesTest" }
 mockk                        = { group = "io.mockk",                  name = "mockk",                    version.ref = "mockk" }

@@ -63,6 +63,8 @@ dependencies {
 
     implementation(libs.work.runtime.ktx)
     implementation(libs.security.crypto)
+    implementation(libs.core.ktx)
+    implementation(libs.coroutines.android)
 
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)
