@@ -11,8 +11,7 @@
 
     <application
         android:name=".PHSApp"
-        android:label="PHS"
-        android:theme="@style/Theme.AppCompat.DayNight.NoActionBar">
+        android:label="PHS">
 
         <activity
             android:name=".MainActivity"
