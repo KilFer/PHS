@@ -3,8 +3,9 @@ package eu.belaza.phs.processing
 import eu.belaza.phs.data.local.entity.DailySummaryEntity
 import eu.belaza.phs.data.local.entity.HealthSessionEntity
 import eu.belaza.phs.data.local.entity.RawMinuteEntity
-import java.text.SimpleDateFormat
-import java.util.Date
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 // ---------------------------------------------------------------------------
@@ -22,7 +23,11 @@ data class ProcessingResult(
 
 object ProcessingEngine {
 
-    private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT)
+    /** Thread-safe date formatter. */
+    private val dateFormatter = DateTimeFormatter
+        .ofPattern("yyyy-MM-dd")
+        .withLocale(Locale.ROOT)
+        .withZone(ZoneId.systemDefault())
 
     /** Default hrMax used for HR-zone calculation when no biometric data is available. */
     private const val DEFAULT_HR_MAX = 190
@@ -90,7 +95,7 @@ object ProcessingEngine {
     ): List<DailySummaryEntity> {
         // Collect all calendar dates present in the raw input
         val dates: Set<String> = rawMinutes
-            .map { dateFormat.format(Date(it.ts * 1000L)) }
+            .map { dateFormatter.format(Instant.ofEpochSecond(it.ts)) }
             .toSet()
 
         return dates.map { date -> buildSummaryForDate(date, rawMinutes, sessions) }
@@ -103,7 +108,7 @@ object ProcessingEngine {
     ): DailySummaryEntity {
         // Sessions that start on this calendar date
         val daySessions = sessions.filter { s ->
-            dateFormat.format(Date(s.startTs * 1000L)) == date
+            dateFormatter.format(Instant.ofEpochSecond(s.startTs)) == date
         }
 
         // Aggregate steps and active time from walk/run sessions
@@ -121,7 +126,7 @@ object ProcessingEngine {
 
         // VMC sum from raw minutes belonging to this date
         val vmc: Long = rawMinutes
-            .filter { dateFormat.format(Date(it.ts * 1000L)) == date }
+            .filter { dateFormatter.format(Instant.ofEpochSecond(it.ts)) == date }
             .sumOf { it.vmc.toLong() }
 
         // 6. Sleep score via HealthScoreCalculator (activeSeconds = activeMin * 60)

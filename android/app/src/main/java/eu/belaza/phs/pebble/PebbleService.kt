@@ -88,9 +88,11 @@ class PebbleService : Service() {
         // Using a simple date-prefix approach by fetching a window covering the full day
         val dayStartMs = dateFormat.parse(date)?.time ?: return
         val dayStartSec = dayStartMs / 1000L
-        val dayEndSec   = dayStartSec + 24 * 60 * 60L - 1L
+        val dayEndSec   = dayStartSec + 24 * 60 * 60L
 
-        val rawEntities = rawMinuteDao.getUnprocessedInWindow(dayStartSec, dayEndSec)
+        // Use getAllInWindow to get ALL raw minutes in the date range, not just unprocessed ones.
+        // This ensures DAILY_MARKER (end-of-day aggregation) includes previously processed data.
+        val rawEntities = rawMinuteDao.getAllInWindow(dayStartSec, dayEndSec)
         if (rawEntities.isEmpty()) return
 
         val result = ProcessingEngine.process(rawEntities)
