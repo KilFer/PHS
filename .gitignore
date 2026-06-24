@@ -1,0 +1,10 @@
+# Android
+android/.gradle/
+android/app/build/
+android/build/
+*.apk
+*.aab
+local.properties
+
+# SDD scratch (not committed)
+.superpowers/
