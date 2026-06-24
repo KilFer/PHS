@@ -9,6 +9,7 @@ import eu.belaza.phs.data.local.dao.DailySummaryDao
 import eu.belaza.phs.data.local.dao.HealthSessionDao
 import eu.belaza.phs.sync.dto.DailySummaryDto
 import eu.belaza.phs.sync.dto.SessionDto
+import retrofit2.HttpException
 import java.util.concurrent.TimeUnit
 
 @HiltWorker
@@ -25,8 +26,13 @@ class SyncWorker @AssistedInject constructor(
             syncSessions()
             syncDaily()
             Result.success()
-        } catch (e: Exception) {
+        } catch (e: java.io.IOException) {
             Result.retry()
+        } catch (e: HttpException) {
+            // Client errors (4xx) won't be fixed by retrying
+            if (e.code() in 400..499) Result.failure() else Result.retry()
+        } catch (e: Exception) {
+            Result.failure()
         }
     }
 
