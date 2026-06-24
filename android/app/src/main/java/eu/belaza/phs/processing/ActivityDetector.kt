@@ -1,5 +1,7 @@
 package eu.belaza.phs.processing
 
+import kotlin.math.roundToInt
+
 object ActivityDetector {
     private const val WALK_MIN = 40;  private const val WALK_MAX = 130
     private const val RUN_MIN  = 131; private const val RUN_MAX  = 255
@@ -13,7 +15,7 @@ object ActivityDetector {
         var startTs: Long? = null; var inactiveCount = 0; var totalSteps = 0
 
         fun close(endTs: Long, ongoing: Boolean) {
-            val len = ((endTs - startTs!!) / 60).toInt()
+            val len = ((endTs - startTs!! + 30L) / 60).toInt()
             if (len >= MIN_SESSION) {
                 val (hrAvg, hrMin, hrMax) = aggregateHr(minutes, startTs!!, len)
                 sessions.add(DetectedSession(type, startTs!!, len, ongoing, totalSteps, hrAvg, hrMin, hrMax))
@@ -39,6 +41,6 @@ object ActivityDetector {
         val endTs = startTs + lenMin * 60L
         val vals = minutes.filter { it.ts >= startTs && it.ts < endTs && it.heartRateBpm > 0 }.map { it.heartRateBpm }
         if (vals.isEmpty()) return Triple(null, null, null)
-        return Triple(vals.sum() / vals.size, vals.minOrNull() ?: 0, vals.maxOrNull() ?: 0)
+        return Triple((vals.sum().toDouble() / vals.size).roundToInt(), vals.minOrNull() ?: 0, vals.maxOrNull() ?: 0)
     }
 }
