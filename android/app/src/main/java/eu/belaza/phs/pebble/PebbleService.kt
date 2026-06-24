@@ -7,6 +7,8 @@ import android.content.IntentFilter
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import dagger.hilt.android.AndroidEntryPoint
+import eu.belaza.phs.data.local.dao.DailySummaryDao
+import eu.belaza.phs.data.local.dao.HealthSessionDao
 import eu.belaza.phs.data.local.dao.RawMinuteDao
 import eu.belaza.phs.data.local.entity.RawMinuteEntity
 import eu.belaza.phs.pebble.dto.PhsEventType
@@ -20,11 +22,14 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class PebbleService : Service() {
 
-    @Inject lateinit var rawMinuteDao: RawMinuteDao
-    @Inject lateinit var processingEngine: ProcessingEngine
+    @Inject lateinit var rawMinuteDao:     RawMinuteDao
+    @Inject lateinit var healthSessionDao: HealthSessionDao
+    @Inject lateinit var dailySummaryDao:  DailySummaryDao
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private lateinit var dataReceiver: PebbleDataReceiver
+
+    private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT)
 
     override fun onCreate() {
         super.onCreate()
@@ -38,18 +43,24 @@ class PebbleService : Service() {
             onMinute = { record ->
                 scope.launch {
                     rawMinuteDao.insert(listOf(
-                        RawMinuteEntity(record.ts, record.steps, record.vmc, record.orientation, record.heartRateBpm, record.isInvalid)
+                        RawMinuteEntity(
+                            ts           = record.ts,
+                            steps        = record.steps,
+                            vmc          = record.vmc,
+                            orientation  = record.orientation,
+                            heartRateBpm = record.heartRateBpm,
+                            isInvalid    = record.isInvalid,
+                        )
                     ))
                 }
             },
             onEvent = { event ->
                 scope.launch {
                     when (event.eventType) {
-                        PhsEventType.SESSION_END  -> processingEngine.processSession(event)
+                        PhsEventType.SESSION_END -> processWindow(event.sessionStartTs, event.ts + 60L)
                         PhsEventType.DAILY_MARKER -> {
-                            val date = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-                                .format(Date(event.ts * 1000L))
-                            processingEngine.recalculateDay(date)
+                            val date = dateFormat.format(Date(event.ts * 1000L))
+                            reprocessDate(date)
                         }
                         else -> Unit
                     }
@@ -57,6 +68,44 @@ class PebbleService : Service() {
             }
         )
         registerReceiver(dataReceiver, IntentFilter(dataReceiver.intentAction), Context.RECEIVER_NOT_EXPORTED)
+    }
+
+    /** Fetch unprocessed raw minutes in [startTs, endTs], run ProcessingEngine, persist results. */
+    private suspend fun processWindow(startTs: Long, endTs: Long) {
+        val rawEntities = rawMinuteDao.getUnprocessedInWindow(startTs, endTs)
+        if (rawEntities.isEmpty()) return
+
+        val result = ProcessingEngine.process(rawEntities)
+        persistResult(result.sessions, result.dailySummaries)
+
+        val now = System.currentTimeMillis() / 1000L
+        rawMinuteDao.markProcessed(rawEntities.map { it.ts }, now)
+    }
+
+    /** Re-run processing for all raw minutes whose calendar date equals [date]. */
+    private suspend fun reprocessDate(date: String) {
+        // Fetch a broad 24-hour window for that date (00:00–23:59 UTC)
+        // Using a simple date-prefix approach by fetching a window covering the full day
+        val dayStartMs = dateFormat.parse(date)?.time ?: return
+        val dayStartSec = dayStartMs / 1000L
+        val dayEndSec   = dayStartSec + 24 * 60 * 60L - 1L
+
+        val rawEntities = rawMinuteDao.getUnprocessedInWindow(dayStartSec, dayEndSec)
+        if (rawEntities.isEmpty()) return
+
+        val result = ProcessingEngine.process(rawEntities)
+        persistResult(result.sessions, result.dailySummaries)
+
+        val now = System.currentTimeMillis() / 1000L
+        rawMinuteDao.markProcessed(rawEntities.map { it.ts }, now)
+    }
+
+    private suspend fun persistResult(
+        sessions: List<eu.belaza.phs.data.local.entity.HealthSessionEntity>,
+        summaries: List<eu.belaza.phs.data.local.entity.DailySummaryEntity>,
+    ) {
+        for (s in sessions) healthSessionDao.upsert(s)
+        for (d in summaries) dailySummaryDao.upsert(d)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int) = START_STICKY
