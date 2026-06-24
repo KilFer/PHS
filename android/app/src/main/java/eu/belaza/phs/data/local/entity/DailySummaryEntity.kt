@@ -1,5 +1,6 @@
 package eu.belaza.phs.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -7,10 +8,11 @@ import androidx.room.PrimaryKey
 data class DailySummaryEntity(
     @PrimaryKey val date: String,
     val steps: Int,
-    val activeSeconds: Int,
+    val activeMin: Int,
     val hrAvg: Int?,
     val sleepMin: Int,
     val restfulSleepMin: Int,
-    val healthScore: Int?,
+    @ColumnInfo(defaultValue = "0") val vmc: Long = 0,
+    @ColumnInfo(defaultValue = "0") val sleepScore: Int = 0,
     val syncedAt: Long? = null,
 )

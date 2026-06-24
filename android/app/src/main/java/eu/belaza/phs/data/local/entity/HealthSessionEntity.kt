@@ -1,5 +1,6 @@
 package eu.belaza.phs.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -19,5 +20,6 @@ data class HealthSessionEntity(
     val zone3Min: Int = 0,
     val zone4Min: Int = 0,
     val zone5Min: Int = 0,
+    @ColumnInfo(defaultValue = "0") val ongoing: Boolean = false,
     val syncedAt: Long? = null,
 )

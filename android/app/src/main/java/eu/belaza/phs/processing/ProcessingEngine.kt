@@ -78,11 +78,11 @@ class ProcessingEngine(
         dailySummaryDao.upsert(DailySummaryEntity(
             date            = date,
             steps           = totalSteps,
-            activeSeconds   = activeSeconds,
+            activeMin       = activeSeconds,
             hrAvg           = hrAvg,
             sleepMin        = sleepMin,
             restfulSleepMin = restfulSleepMin,
-            healthScore     = score,
+            sleepScore      = score,
         ))
     }
 }
